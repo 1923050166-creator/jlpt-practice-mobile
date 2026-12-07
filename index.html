@@ -116,7 +116,7 @@ body::before,body::after{content:none}
 .wrap>header{padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--card) 76%,transparent);backdrop-filter:blur(8px);box-shadow:0 10px 28px -14px rgba(20,30,70,.3)}
 .wrap{position:relative;z-index:1;max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) 208px;column-gap:22px;align-items:start}
 .wrap>header,.wrap>section{grid-column:1}
-.wrap>nav{grid-column:2;grid-row:1/span 2;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);flex-direction:column;flex-wrap:nowrap;margin:0;padding:8px;gap:4px;border-radius:16px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(8px);box-shadow:0 10px 28px -14px rgba(20,30,70,.3)}
+.wrap>nav{grid-column:2;grid-row:1/span 3;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);flex-direction:column;flex-wrap:nowrap;margin:0;padding:8px;gap:4px;border-radius:16px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(8px);box-shadow:0 10px 28px -14px rgba(20,30,70,.3)}
 .wrap>nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;font-size:.95rem}
 .wrap>nav button[aria-selected="true"]{color:var(--on)}
 nav i{font:700 .95rem "Noto Serif JP",serif;font-style:normal;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--ai);flex:none}
@@ -153,6 +153,20 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
 #account form .btn{width:100%;margin-top:8px}
 #account .account-error{color:var(--bad)}
 #account .account-ok{color:var(--ok)}
+.study-tools{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.study-tools label{display:grid;gap:5px;flex:1;min-width:170px}
+.study-tools input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+.study-meta{color:var(--mut);font-size:.85rem;margin:4px 0 12px}
+.user-answer{white-space:pre-wrap;text-align:left}
+#vocab-quick-search{grid-column:1;align-self:start;margin-bottom:14px}
+#vocab-quick-search .quick-search-row{display:flex;gap:8px;align-items:center}
+#vocab-quick-search input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#vocab-quick-results{display:grid;gap:8px;max-height:320px;overflow-y:auto;margin-top:12px}
+#vocab-quick-results button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}
+#vocab-quick-results button:hover{border-color:var(--ai);background:var(--tint)}
+#vocab-quick-results .quick-jp{font:500 1.15rem "Noto Sans JP",sans-serif}
+#vocab-quick-results small{color:var(--mut);text-align:right}
+@media (max-width:760px){#vocab-quick-search{margin-bottom:14px}}
 </style>
 </head>
 <body>
@@ -190,6 +204,15 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
     <button role="tab" data-v="jlpt" aria-selected="false"><i>試</i>Thi thử JLPT</button>
     <button role="tab" data-v="account" aria-selected="true"><i>帳</i>Tài khoản</button>
   </nav>
+<section id="vocab-quick-search" class="card" hidden aria-label="Tìm kiếm từ vựng">
+  <label class="k" for="vocab-quick-input">Tìm nhanh từ vựng</label>
+  <div class="quick-search-row">
+    <input id="vocab-quick-input" type="search" autocomplete="off" placeholder="Nhập từ tiếng Nhật, cách đọc hoặc nghĩa">
+    <button class="btn ghost" id="vocab-quick-clear" type="button">Xóa</button>
+  </div>
+  <div class="study-meta" id="vocab-quick-status" aria-live="polite"></div>
+  <div id="vocab-quick-results"></div>
+</section>
 
 <section id="home" hidden>
   <div class="grid">
@@ -258,7 +281,12 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
 </section>
 
 <section id="gram" hidden>
-  <div class="row" style="margin-bottom:12px"><label class="k">Hiển thị <select id="gf"><option value="all">Tất cả</option><option value="N4">N4</option><option value="N3">N3</option><option value="todo">Chưa nắm</option></select></label></div>
+  <div class="study-tools">
+    <label class="k">Cấp độ <select id="gf"><option value="all">Tất cả</option><option value="N4">N4</option><option value="N3">N3</option></select></label>
+    <label class="k">Mức độ <select id="gmf"><option value="all">Tất cả</option><option value="todo">Chưa nắm</option><option value="done">Đã nắm</option></select></label>
+    <label class="k">Tìm ngữ pháp <input id="gsearch" type="search" placeholder="Mẫu câu, nghĩa hoặc ví dụ"></label>
+  </div>
+  <div class="study-meta" id="gcount" aria-live="polite"></div>
   <div id="gl"></div>
 </section>
 
@@ -291,7 +319,11 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
 </section>
 
 <section id="klist" hidden>
+  <div class="study-tools">
+    <label class="k">Tìm Kanji <input id="ksearch" type="search" placeholder="Chữ, âm đọc, nghĩa hoặc từ ví dụ"></label>
   <label class="k">Hiển thị <select id="kgf"><option value="all">Tất cả</option><option value="todo">Chưa thuộc</option><option value="done">Đã thuộc</option></select></label>
+  </div>
+  <div class="study-meta" id="kg-count" aria-live="polite"></div>
   <div class="kk" id="kg"></div>
   <div class="card det" id="det" hidden></div>
 </section>
@@ -345,32 +377,90 @@ $('goal').onchange=e=>{S.goal=+e.target.value;save();home()};
 const D={};
 function mkDeck(p,items,fr,bk,ta,sk){
   const d=D[p]={Q:[],c:null,sh:false};
-  $(p).innerHTML='<div class="fc card"><div class="hint" id="'+p+'i"></div><div class="face" id="'+p+'f" tabindex="0" role="button" aria-label="Xem đáp án"></div>'+(ta?'<textarea id="'+p+'x" placeholder="Viết bản dịch của bạn ở đây..."></textarea>':'')+
+  const vocabTools=p==='vocab'?'<div id="vocab-tools"><div class="study-tools"><label class="k">Tìm từ vựng <input id="vocab-search" type="search" placeholder="Từ, cách đọc hoặc nghĩa"></label><label class="k">Phạm vi <select id="vocab-filter"><option value="due">Đến hạn hôm nay</option><option value="all">Tất cả từ</option><option value="learned">Đã thuộc</option></select></label></div><div class="study-meta" id="vocab-count"></div></div><div class="seg" id="vocab-mode" role="group" aria-label="Chế độ từ vựng"><button data-vmode="cards" aria-pressed="true">Thẻ ghi nhớ</button><button data-vmode="quiz" aria-pressed="false">Trắc nghiệm</button></div>':'';
+  const quizMarkup=p==='vocab'?'<section id="vocab-quiz" hidden><div class="fc card"><div class="seg" role="group" aria-label="Dạng trắc nghiệm từ vựng"><button id="vq-meaning" aria-pressed="true">Chọn nghĩa</button><button id="vq-reading" aria-pressed="false">Chọn cách đọc</button></div><div class="hint" id="vq-stats" aria-live="polite"></div><div class="jp" id="vq-prompt" style="margin:14px 0"></div><div class="opts" id="vq-options"></div><div id="vq-feedback" style="margin-top:12px"></div><div class="acts"><button class="btn" id="vq-next" hidden>Câu tiếp theo</button></div></div></section>':'';
+  $(p).innerHTML=vocabTools+'<div id="'+p+'-deck"><div class="fc card"><div class="hint" id="'+p+'i"></div><div class="face" id="'+p+'f" tabindex="0" role="button" aria-label="Xem đáp án"></div>'+(ta?'<textarea id="'+p+'x" placeholder="Viết bản dịch của bạn ở đây..."></textarea><div class="ex user-answer" id="'+p+'mine" hidden aria-live="polite"></div>':'')+
     '<div class="acts" id="'+p+'fr"><button class="btn ghost" id="'+p+'fl">Xem đáp án (Space)</button><button class="btn ghost" id="'+p+'sy">Nghe</button></div>'+
-    '<div class="acts" id="'+p+'ar" hidden><button class="btn no" id="'+p+'no">Chưa nhớ (1)</button><button class="btn ok" id="'+p+'ye">Nhớ rồi (2)</button></div></div>';
-  d.start=()=>{d.Q=items.filter(i=>isDue(i.id)).sort(()=>Math.random()-.5);d.next()};
+    '<div class="acts" id="'+p+'ar" hidden><button class="btn no" id="'+p+'no">Chưa nhớ (1)</button><button class="btn ok" id="'+p+'ye">Nhớ rồi (2)</button></div></div></div>'+quizMarkup;
+  d.start=()=>{
+    const search=p==='vocab'?$('vocab-search').value.trim().toLocaleLowerCase():'',scope=p==='vocab'?$('vocab-filter').value:'due';
+    d.Q=items.filter(i=>{
+      if(p==='vocab'&&search&&!([i.k,i.j,i.m].join(' ').toLocaleLowerCase().includes(search)))return false;
+      const card=S.cards[i.id]||{};
+      return scope==='all'||(scope==='learned'?card.box>=3:isDue(i.id))
+    }).sort(()=>Math.random()-.5);
+    d.emptyMessage=search?'Không có từ phù hợp trong phạm vi đã chọn.':scope==='all'?'Không có từ vựng.':scope==='learned'?'Chưa có từ nào được đánh dấu đã thuộc.':'Bạn đã ôn hết thẻ đến hạn hôm nay.';
+    if(p==='vocab')$('vocab-count').textContent='Có '+d.Q.length+' thẻ trong lượt này.';
+    d.next()
+  };
   d.next=()=>{d.c=d.Q[0];d.sh=false;$(p+'ar').hidden=true;$(p+'fr').hidden=false;if(ta)$(p+'x').value='';
-    if(!d.c){$(p+'i').textContent='';$(p+'f').innerHTML='<div class="big">完了</div><div class="mean">Xong rồi!</div><div class="hint">Bạn đã ôn hết thẻ đến hạn hôm nay.</div>';$(p+'fr').hidden=true;return}
+    if(ta)$(p+'mine').hidden=true;
+    if(!d.c){$(p+'i').textContent='';$(p+'f').innerHTML='<div class="big">完了</div><div class="mean">Xong rồi!</div><div class="hint">'+(p==='vocab'?d.emptyMessage:'Bạn đã ôn hết thẻ đến hạn hôm nay.')+'</div>';$(p+'fr').hidden=true;return}
     $(p+'i').textContent='Còn '+d.Q.length+' thẻ trong lượt này';$(p+'f').innerHTML=fr(d.c)};
-  d.flip=()=>{if(!d.c||d.sh)return;d.sh=true;$(p+'f').innerHTML=bk(d.c);$(p+'ar').hidden=false;say(d.c[sk])};
+  d.flip=()=>{if(!d.c||d.sh)return;d.sh=true;$(p+'f').innerHTML=bk(d.c);if(ta){const answer=$(p+'x').value.trim(),mine=$(p+'mine');mine.replaceChildren();if(answer){const title=document.createElement('b'),text=document.createElement('div');title.textContent='Bản dịch của bạn';text.textContent=answer;mine.append(title,text);mine.hidden=false}}$(p+'ar').hidden=false;say(d.c[sk])};
   d.ans=ok=>{if(!d.c||!d.sh)return;rate(d.c.id,ok);d.Q.shift();if(!ok)d.Q.push(d.c);d.next()};
   $(p+'f').onclick=d.flip;$(p+'fl').onclick=d.flip;$(p+'sy').onclick=()=>d.c&&say(d.c[sk]);$(p+'ye').onclick=()=>d.ans(1);$(p+'no').onclick=()=>d.ans(0);
+  if(p==='vocab'){$('vocab-search').oninput=()=>d.start();$('vocab-filter').onchange=()=>d.start()}
 }
 function initDecks(){
+  S.vq=S.vq||{};
   mkDeck('vocab',V,c=>'<div class="big">'+(c.j||c.k)+'</div><div class="hint">Bấm để xem đáp án</div>',
     c=>'<div class="big">'+(c.j||c.k)+'</div><div class="kana">'+c.k+'</div><div class="mean">'+c.m+'</div>',false,'k');
   mkDeck('trans',T,c=>'<div class="jp">'+c.j+'</div><div class="hint">Hãy tự dịch sang tiếng Việt rồi xem đáp án</div>',
-    c=>'<div class="jp">'+c.j+'</div><div class="mean" style="font-size:1.15rem">'+c.v+'</div><div class="hint">Ngữ pháp: '+c.n+'</div>',true,'j')
+    c=>'<div class="jp">'+c.j+'</div><div class="mean" style="font-size:1.15rem">'+c.v+'</div><div class="hint">Ngữ pháp: '+c.n+'</div>',true,'j');
+  let vocabMode='cards',vocabQuestionMode='meaning',vocabQuestion=null,previousVocabQuestion=null;
+  const shuffle=a=>a.slice().sort(()=>Math.random()-.5);
+  function vocabStats(){
+    const totals=Object.values(S.vq).reduce((a,r)=>[a[0]+r.ok,a[1]+r.ok+r.ng],[0,0]);
+    $('vq-stats').textContent='Đúng '+totals[0]+' / '+totals[1]+' câu'+(totals[1]?' · '+Math.round(totals[0]/totals[1]*100)+'%':'')+' · Ưu tiên từ mới và từ hay sai.'
+  }
+  function vocabQuizNext(){
+    const weak=V.filter(item=>{const r=S.vq[item.id+':'+vocabQuestionMode]||{ok:0,ng:0};return r.ok+r.ng===0||r.ng>=r.ok}),pool=weak.length&&Math.random()<.7?weak:V;
+    if(!pool.length){$('vq-prompt').textContent='Chưa có dữ liệu từ vựng.';$('vq-options').innerHTML='';return}
+    let question;do question=pool[Math.floor(Math.random()*pool.length)];while(question===previousVocabQuestion&&pool.length>1);
+    previousVocabQuestion=question;vocabQuestion=question;
+    const field=vocabQuestionMode==='meaning'?'m':'k',correct=question[field],options=[correct];
+    for(const item of shuffle(V)){if(options.length===4)break;if(!options.includes(item[field]))options.push(item[field])}
+    $('vq-prompt').textContent=vocabQuestionMode==='meaning'?question.j+'（'+question.k+'） · Chọn nghĩa đúng':'Nhìn nghĩa “'+question.m+'”, chọn cách đọc của '+question.j;
+    const optionHost=$('vq-options'),ordered=shuffle(options);optionHost.replaceChildren();
+    if(options.length<2){$('vq-feedback').textContent='Chưa đủ từ có đáp án khác nhau để tạo câu trắc nghiệm.';$('vq-next').hidden=true;vocabStats();return}
+    ordered.forEach(option=>{const button=document.createElement('button');button.type='button';button.textContent=option;optionHost.append(button)});
+    $('vq-feedback').textContent='';$('vq-next').hidden=true;vocabStats()
+  }
+  function vocabQuizAnswer(button){
+    if(!vocabQuestion||$('vq-next').hidden===false)return;
+    const correct=vocabQuestion[vocabQuestionMode==='meaning'?'m':'k'],ok=button.textContent===correct,key=vocabQuestion.id+':'+vocabQuestionMode;
+    const result=S.vq[key]=S.vq[key]||{ok:0,ng:0};if(ok)result.ok++;else result.ng++;bump();
+    [...$('vq-options').children].forEach(option=>{option.disabled=true;if(option.textContent===correct)option.classList.add('r')});
+    if(!ok)button.classList.add('w');
+    $('vq-feedback').textContent=(ok?'Đúng rồi! ':'Chưa đúng. Đáp án: ')+vocabQuestion.j+'（'+vocabQuestion.k+'）— '+vocabQuestion.m;
+    $('vq-next').hidden=false;vocabStats();home()
+  }
+  function setVocabMode(mode){
+    vocabMode=mode;$('vocab-tools').hidden=mode!=='cards';$('vocab-deck').hidden=mode!=='cards';$('vocab-quiz').hidden=mode!=='quiz';
+    document.querySelectorAll('#vocab-mode button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.vmode===mode)));
+    if(mode==='cards')D.vocab.start();else vocabQuizNext()
+  }
+  $('vocab-mode').onclick=e=>{const button=e.target.closest('button[data-vmode]');if(button)setVocabMode(button.dataset.vmode)};
+  $('vq-meaning').onclick=()=>{vocabQuestionMode='meaning';$('vq-meaning').setAttribute('aria-pressed','true');$('vq-reading').setAttribute('aria-pressed','false');vocabQuizNext()};
+  $('vq-reading').onclick=()=>{vocabQuestionMode='reading';$('vq-meaning').setAttribute('aria-pressed','false');$('vq-reading').setAttribute('aria-pressed','true');vocabQuizNext()};
+  $('vq-options').onclick=e=>{const button=e.target.closest('button');if(button&&!button.disabled)vocabQuizAnswer(button)};
+  $('vq-next').onclick=vocabQuizNext;
+  $('vq-options').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('button'))vocabQuizAnswer(e.target)});
+  window.vocabShow=()=>vocabMode==='cards'?D.vocab.start():vocabQuizNext();
+  window.vocabQuizVisible=()=>vocabMode==='quiz';
 }
 document.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName))return;
-  for(const p in D){if($(p).hidden)continue;if(e.key==' '||e.key=='Enter'){e.preventDefault();D[p].flip()}if(e.key=='1')D[p].ans(0);if(e.key=='2')D[p].ans(1)}});
+  for(const p in D){if($(p).hidden||(p==='vocab'&&window.vocabQuizVisible&&window.vocabQuizVisible()))continue;if(e.key==' '||e.key=='Enter'){e.preventDefault();D[p].flip()}if(e.key=='1')D[p].ans(0);if(e.key=='2')D[p].ans(1)}});
 
 function gram(){
-  const f=$('gf').value,open=new Set([...document.querySelectorAll('#gl details[open]')].map(x=>x.dataset.i));
-  $('gl').innerHTML=G.map((g,i)=>[g,i]).filter(([g,i])=>f=='all'||(f=='todo'?!S.gram[i]:g.lv==f)).map(([g,i])=>
+  const level=$('gf').value,mastery=$('gmf').value,query=$('gsearch').value.trim().toLocaleLowerCase(),open=new Set([...document.querySelectorAll('#gl details[open]')].map(x=>x.dataset.i));
+  const filtered=G.map((g,i)=>[g,i]).filter(([g,i])=>(level==='all'||g.lv===level)&&(mastery==='all'||(mastery==='todo'?!S.gram[i]:Boolean(S.gram[i])))&&(!query||[g.p,g.m,g.j,g.v,g.n].join(' ').toLocaleLowerCase().includes(query)));
+  $('gcount').textContent='Hiển thị '+filtered.length+' / '+G.length+' mẫu ngữ pháp.';
+  $('gl').innerHTML=filtered.map(([g,i])=>
     '<details class="card gc" data-i="'+i+'"'+(open.has(String(i))?' open':'')+'><summary><span class="tag'+(g.lv=='N3'?' n3':'')+'">'+g.lv+'</span>'+g.p+(S.gram[i]?'<span class="tag" style="background:var(--ok);margin-left:6px">Đã nắm</span>':'')+'</summary><div class="bd"><div><b>'+g.m+'</b></div><div class="hint">'+g.n+'</div><div class="ex"><b>'+g.j+'</b><br>'+g.v+'</div><div class="acts" style="justify-content:flex-start"><button class="btn ghost" data-s="'+i+'">Nghe ví dụ</button><button class="btn ghost" data-g="'+i+'">'+(S.gram[i]?'Bỏ đánh dấu':'Đánh dấu đã nắm')+'</button></div></div></details>').join('');
 }
-$('gf').onchange=gram;
+$('gf').onchange=gram;$('gmf').onchange=gram;$('gsearch').oninput=gram;
 $('gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.s)say(G[b.dataset.s].j);
   if(b.dataset.g){const i=b.dataset.g;S.gram[i]=!S.gram[i];if(S.gram[i])bump();else save();gram()}};
@@ -388,7 +478,7 @@ function pnext(){
 $('po').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   const ok=b.textContent===pc.a,r=S.pq[pc.id]=S.pq[pc.id]||{ok:0,ng:0};if(ok)r.ok++;else r.ng++;bump();
   [...$('po').children].forEach(x=>{x.disabled=true;if(x.textContent===pc.a)x.classList.add('r')});if(!ok)b.classList.add('w');
-  $('pe').innerHTML='<div class="mean" style="font-size:1.1rem;color:var(--'+(ok?'ok':'bad')+')">'+(ok?'Đúng rồi!':'Chưa đúng.')+'</div><div class="jp" style="font-size:1.2rem">'+pc.s.replace('＿',pc.a)+'</div><div class="hint">'+pc.e+'</div>';
+  $('pe').innerHTML='<div class="mean" style="font-size:1.1rem;color:var(--'+(ok?'ok':'bad')+')">'+(ok?'Đúng rồi!':'Chưa đúng.')+'</div><div class="hint">Bạn chọn: '+b.textContent+' · Đáp án: '+pc.a+'</div><div class="jp" style="font-size:1.2rem">'+pc.s.replace('＿',pc.a)+'</div><div class="hint">'+pc.e+'</div>';
   $('pn').hidden=false;say(pc.s.replace('＿',pc.a))};
 $('pn').onclick=pnext;
 
@@ -438,11 +528,13 @@ $('qn').onclick=qnext;
 
 /* Bảng chữ */
 function grid(){
-  const f=$('kgf').value;
-  $('kg').innerHTML=K.filter(c=>f=='all'||(f=='done'?box(c.id)>=3:box(c.id)<3)).map(c=>{const b=box(c.id);
+  const f=$('kgf').value,query=$('ksearch').value.trim().toLocaleLowerCase();
+  const filtered=K.filter(c=>(f=='all'||(f=='done'?box(c.id)>=3:box(c.id)<3))&&(!query||[c.k,c.h,c.on,c.kun,c.m,c.w,c.r,c.wm].join(' ').toLocaleLowerCase().includes(query)));
+  $('kg-count').textContent='Hiển thị '+filtered.length+' / '+K.length+' Kanji.';
+  $('kg').innerHTML=filtered.map(c=>{const b=box(c.id);
     return '<button data-i="'+c.id+'" class="'+(b>=3?'d':b?'l':'')+'"><span>'+c.k+'</span><small>'+c.h+'</small></button>'}).join('');
 }
-$('kgf').onchange=grid;
+$('kgf').onchange=grid;$('ksearch').oninput=grid;
 $('kg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=K.find(x=>x.id==b.dataset.i);
   $('det').hidden=false;$('det').innerHTML='<div class="big" style="font-size:3.2rem">'+c.k+'</div>'+info(c)+'<div><button class="btn ghost" id="dsy">Nghe</button></div>';
   $('dsy').onclick=()=>say(c.r)};
@@ -712,7 +804,7 @@ let studyContentLoading=false;
 const legacyProgressKey='nihongo2';
 const legacyOwnerKey='nihongo2-account-owner';
 const progressKey=username=>'nihongo2-account:'+encodeURIComponent(username.toLowerCase());
-const emptyProgress=()=>({cards:{},log:{},goal:20,gram:{},pq:{},kq:{},jl:{}});
+const emptyProgress=()=>({cards:{},log:{},goal:20,gram:{},pq:{},vq:{},kq:{},jl:{}});
 function isRecord(value){return Boolean(value)&&typeof value==='object'&&!Array.isArray(value)}
 function mergeCountMaps(localValue,remoteValue){
   const local=isRecord(localValue)?localValue:{},remote=isRecord(remoteValue)?remoteValue:{},merged={};
@@ -737,6 +829,7 @@ function mergeProgress(localValue,remoteValue){
   const localGram=isRecord(local.gram)?local.gram:{},remoteGram=isRecord(remote.gram)?remote.gram:{};
   for(const id of new Set([...Object.keys(localGram),...Object.keys(remoteGram)]))merged.gram[id]=Boolean(localGram[id]||remoteGram[id]);
   merged.pq=mergeCountMaps(local.pq,remote.pq);
+  merged.vq=mergeCountMaps(local.vq,remote.vq);
   merged.kq=mergeCountMaps(local.kq,remote.kq);
   const localScores=isRecord(local.jl)?local.jl:{},remoteScores=isRecord(remote.jl)?remote.jl:{};
   for(const id of new Set([...Object.keys(localScores),...Object.keys(remoteScores)]))merged.jl[id]=Math.max(Number(localScores[id])||0,Number(remoteScores[id])||0);
@@ -895,6 +988,7 @@ function setAccountStatus(message,type=''){
 }
 function renderAccount(){
   const signedIn=Boolean(currentAccount);
+  $('vocab-quick-search').hidden=!signedIn||!studyContentReady;
   $('account-forms').hidden=signedIn;
   $('account-session').hidden=!signedIn;
   $('retry-study-load').hidden=!signedIn||studyContentReady||studyContentLoading;
@@ -1061,6 +1155,35 @@ function initAccount(){
   document.addEventListener('visibilitychange',()=>void sendHeartbeat())
 }
 
+function renderQuickVocabSearch(){
+  const query=$('vocab-quick-input').value.trim().toLocaleLowerCase(),results=$('vocab-quick-results');
+  results.replaceChildren();
+  if(!query){$('vocab-quick-status').textContent='Tìm theo từ tiếng Nhật, cách đọc, Hán Việt hoặc nghĩa.';return}
+  const matches=V.filter(item=>[item.k,item.j,item.m].join(' ').toLocaleLowerCase().includes(query));
+  const shown=matches.slice(0,15);
+  $('vocab-quick-status').textContent=matches.length
+    ?'Tìm thấy '+matches.length+' từ'+(matches.length>shown.length?' · đang hiển thị '+shown.length+' kết quả đầu':'')+'.'
+    :'Không tìm thấy từ vựng phù hợp.';
+  shown.forEach(item=>{
+    const button=document.createElement('button'),word=document.createElement('span'),details=document.createElement('small');
+    button.type='button';word.className='quick-jp';word.textContent=item.j||item.k;
+    details.textContent=[item.k,item.m].filter(Boolean).join(' · ');
+    button.append(word,details);
+    button.addEventListener('click',()=>{
+      $('vocab-search').value=item.j||item.k;
+      $('vocab-filter').value='all';
+      show('vocab')
+    });
+    results.append(button)
+  })
+}
+$('vocab-quick-input').addEventListener('input',renderQuickVocabSearch);
+$('vocab-quick-clear').addEventListener('click',()=>{
+  $('vocab-quick-input').value='';
+  renderQuickVocabSearch();
+  $('vocab-quick-input').focus()
+});
+
 function show(v){
   if(v!=='account'&&!currentAccount){
     setAccountStatus('Vui lòng đăng nhập hoặc tạo tài khoản để sử dụng các chức năng luyện tập.','error');
@@ -1071,7 +1194,7 @@ function show(v){
   }
   ['home','gram','part','trans','vocab','kanji','jlpt','account'].forEach(x=>$(x).hidden=x!==v);
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
-  if(v=='home')home();if(v=='gram')gram();if(v=='part')pnext();if(v=='trans')D.trans.start();if(v=='vocab')D.vocab.start();if(v=='kanji')window.kshow();if(v=='jlpt')window.jshow();
+  if(v=='home')home();if(v=='gram')gram();if(v=='part')pnext();if(v=='trans')D.trans.start();if(v=='vocab')window.vocabShow?window.vocabShow():D.vocab.start();if(v=='kanji')window.kshow();if(v=='jlpt')window.jshow();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('go').onclick=()=>show('vocab');
