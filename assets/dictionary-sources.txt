@@ -1,10 +1,25 @@
-Japanese-Vietnamese dictionary data
+Japanese-Vietnamese meanings
 
 Source: Bunchaway, tu-dien-nhat-viet, final.csv
 https://github.com/bunchaway/tu-dien-nhat-viet/blob/main/final.csv
 License stated by the source: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
 https://creativecommons.org/licenses/by-sa/4.0/
 
-The source CSV is split at a record boundary into two consecutive parts for
-hosting. Joining part 1 and part 2 reproduces the source file byte-for-byte.
-Attribution and license details are also linked beside the search field.
+Japanese readings, common-word labels, and part-of-speech labels
+
+Source: JMdict, Electronic Dictionary Research and Development Group (EDRDG)
+https://www.edrdg.org/jmdict/j_jmdict.html
+Release data: JMdict common-only English distribution, 3.6.2 (2026-11-30),
+converted to a Japanese spelling/reading/commonness/part-of-speech index and
+matched against the Bunchaway Vietnamese headwords. Unmapped verb conjugation
+subtypes are shown as the broader "verb" label. No JMdict English glosses are
+included.
+https://github.com/scriptin/jmdict-simplified/releases/tag/3.6.2%2B20261201004531
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://www.edrdg.org/edrdg/licence.html
+
+The original Bunchaway CSV is split at a record boundary into two consecutive
+parts for hosting. Joining part 1 and part 2 reproduces that source file
+byte-for-byte. The JMdict-derived index contains Japanese headwords, readings, common-word
+flags, and part-of-speech labels only. The app links to both data sources
+and license statements beside the search field.

@@ -2,10 +2,13 @@ const dictionaryFiles = ['tu-dien-nhat-viet-1.csv', 'tu-dien-nhat-viet-2.csv'];
 const databaseName = 'jlpt-ja-vi-dictionary';
 const storeName = 'dictionary-files';
 const cacheKeyPrefix = 'bunchaway-ja-vi-v2';
+const readingIndexFile = 'dictionary-common-readings-3.6.2-v3.json';
+const readingIndexCacheKey = 'jmdict-common-readings-3.6.2-v3';
 let databasePromise;
 let entries;
 let loadPromise;
 let latestRequest = 0;
+let readingIndex = new Map();
 
 function openDatabase() {
   if (!('indexedDB' in self)) return Promise.reject(new Error('IndexedDB is unavailable'));
@@ -60,7 +63,16 @@ function parseDictionary(text) {
       fields.push(field);
       if (fields.length >= 2 && fields[0].trim()) {
         const japanese = fields[0].trim(), vietnamese = fields.slice(1).join(',').trim();
-        rows.push([japanese, vietnamese, normalize(japanese), removeVietnameseAccents(vietnamese.toLowerCase())]);
+        const metadata = readingIndex.get(japanese);
+        rows.push([
+          japanese,
+          vietnamese,
+          normalize(japanese),
+          removeVietnameseAccents(vietnamese.toLowerCase()),
+          metadata ? metadata.readings : [],
+          metadata ? metadata.common : false,
+          metadata ? metadata.partOfSpeech : []
+        ]);
       }
       fields = [];
       field = '';
@@ -72,7 +84,16 @@ function parseDictionary(text) {
     fields.push(field);
     if (fields.length >= 2 && fields[0].trim()) {
       const japanese = fields[0].trim(), vietnamese = fields.slice(1).join(',').trim();
-      rows.push([japanese, vietnamese, normalize(japanese), removeVietnameseAccents(vietnamese.toLowerCase())]);
+      const metadata = readingIndex.get(japanese);
+      rows.push([
+        japanese,
+        vietnamese,
+        normalize(japanese),
+        removeVietnameseAccents(vietnamese.toLowerCase()),
+        metadata ? metadata.readings : [],
+        metadata ? metadata.common : false,
+        metadata ? metadata.partOfSpeech : []
+      ]);
     }
   }
   if (quoted) throw new Error('The dictionary CSV has an unfinished quoted field');
@@ -81,6 +102,36 @@ function parseDictionary(text) {
 
 async function loadDictionary() {
   let cached = true, offlineSaved = true;
+  let readingBlob = null, readingIndexCached = false;
+  try {
+    readingBlob = await readCachedDictionary(readingIndexCacheKey);
+    readingIndexCached = Boolean(readingBlob);
+  } catch (error) {
+    self.postMessage({ type: 'status', message: 'Không đọc được dữ liệu cách đọc offline; đang thử tải từ mạng…' });
+    console.error('Could not read the cached JMdict reading index.', error);
+  }
+  if (!readingBlob) {
+    cached = false;
+    self.postMessage({ type: 'status', message: 'Đang tải chỉ mục cách đọc và từ thông dụng…' });
+    const response = await fetch(new URL(readingIndexFile, self.location.href));
+    if (!response.ok) throw new Error('HTTP ' + response.status + ' while loading the JMdict reading index');
+    readingBlob = await response.blob();
+    try {
+      await saveCachedDictionary(readingBlob, readingIndexCacheKey);
+    } catch (error) {
+      offlineSaved = false;
+      self.postMessage({ type: 'status', message: 'Đã tải chỉ mục cách đọc nhưng không thể lưu để dùng offline.' });
+      console.error('Could not cache the JMdict reading index for offline use.', error);
+    }
+  }
+  const indexData = JSON.parse(await readingBlob.text());
+  if (!Array.isArray(indexData.entries) || indexData.version !== '3.6.2') {
+    throw new Error('The JMdict reading index has an unsupported format or version');
+  }
+  readingIndex = new Map(indexData.entries.map(([word, readings, common, partOfSpeech]) => [
+    word,
+    { readings: readings.map(normalize), common: common === 1, partOfSpeech }
+  ]));
   entries = [];
   for (let index = 0; index < dictionaryFiles.length; index++) {
     const cacheKey = cacheKeyPrefix + '-' + (index + 1);
@@ -112,7 +163,7 @@ async function loadDictionary() {
     const parsed = parseDictionary(await blob.text());
     for (const row of parsed) entries.push(row);
   }
-  self.postMessage({ type: 'ready', count: entries.length, cached, offlineSaved });
+  self.postMessage({ type: 'ready', count: entries.length, cached: cached && readingIndexCached, offlineSaved });
 }
 
 function ensureDictionaryLoaded() {
@@ -134,13 +185,10 @@ function removeVietnameseAccents(value) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd');
 }
 
-function matchScore(japaneseSearch, vietnameseSearch, query, plainQuery) {
-  if (japaneseSearch === query) return 0;
-  if (japaneseSearch.startsWith(query)) return 1;
-  if (japaneseSearch.includes(query)) return 2;
-  if (vietnameseSearch === plainQuery) return 3;
-  if (vietnameseSearch.startsWith(plainQuery)) return 4;
-  if (vietnameseSearch.includes(plainQuery)) return 5;
+function matchScore(value, query) {
+  if (value === query) return 0;
+  if (value.startsWith(query)) return 1;
+  if (value.includes(query)) return 2;
   return -1;
 }
 
@@ -150,15 +198,37 @@ function search(query, exclude, request) {
   const excludedWords = new Set(exclude || []);
   const limit = 15, best = [];
   let count = 0;
-  for (const [japanese, vietnamese, japaneseSearch, vietnameseSearch] of entries) {
+  for (const [japanese, vietnamese, japaneseSearch, vietnameseSearch, readings, common, partOfSpeech] of entries) {
     if (excludedWords.has(japanese)) continue;
-    const score = matchScore(japaneseSearch, vietnameseSearch, normalizedQuery, plainQuery);
+    const japaneseScore = matchScore(japaneseSearch, normalizedQuery);
+    const vietnameseScore = matchScore(vietnameseSearch, plainQuery);
+    const directScore = Math.min(
+      japaneseScore < 0 ? 99 : japaneseScore,
+      vietnameseScore < 0 ? 99 : vietnameseScore + 3
+    );
+    let score = directScore < 99 ? directScore : -1;
+    let matchedReading = '';
+    for (const reading of readings) {
+      const readingScore = matchScore(reading, normalizedQuery);
+      if (readingScore >= 0 && (score < 0 || readingScore < score)) {
+        score = readingScore;
+        matchedReading = reading;
+      }
+    }
     if (score < 0) continue;
     count++;
+    const rank = score * 10 + (common ? 0 : 1);
     let position = 0;
-    while (position < best.length && best[position].score <= score) position++;
+    while (position < best.length && best[position].rank <= rank) position++;
     if (position < limit) {
-      best.splice(position, 0, { jp: japanese, vi: vietnamese, score });
+      best.splice(position, 0, {
+        jp: japanese,
+        vi: vietnamese,
+        reading: matchedReading || readings[0] || '',
+        common,
+        partOfSpeech,
+        rank
+      });
       if (best.length > limit) best.pop();
     }
   }
@@ -166,7 +236,13 @@ function search(query, exclude, request) {
     type: 'results',
     request,
     count,
-    matches: best.map(({ jp, vi }) => ({ jp, vi }))
+    matches: best.map(({ jp, vi, reading, common, partOfSpeech }) => ({
+      jp,
+      vi,
+      reading,
+      common,
+      partOfSpeech
+    }))
   });
 }
 
