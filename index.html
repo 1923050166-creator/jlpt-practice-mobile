@@ -127,6 +127,12 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
 #jlpt .review-option.selected:not(.correct){border-color:var(--bad)}
 #jlpt .review-option small{color:var(--mut);text-align:right}
 @media (max-width:420px){#jlpt .exam-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#account .account-forms{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:14px}
+#account label{display:grid;gap:5px;margin:12px 0;font-size:.9rem;font-weight:600}
+#account input{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+#account form .btn{width:100%;margin-top:8px}
+#account .account-error{color:var(--bad)}
+#account .account-ok{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -144,6 +150,7 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
     <button role="tab" data-v="vocab" aria-selected="false"><i>語</i>Từ vựng</button>
     <button role="tab" data-v="kanji" aria-selected="false"><i>漢</i>Kanji</button>
     <button role="tab" data-v="jlpt" aria-selected="false"><i>試</i>Thi thử JLPT</button>
+    <button role="tab" data-v="account" aria-selected="false"><i>帳</i>Tài khoản</button>
   </nav>
 
 <section id="home">
@@ -161,7 +168,54 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
   </div>
   <h2>7 ngày gần nhất</h2>
   <div class="card"><div class="week" id="week" role="img" aria-label="Số lượt học mỗi ngày trong 7 ngày gần nhất"></div></div>
+  <h2>Hoạt động trên website</h2>
+  <div class="grid">
+    <div class="card"><div class="k">Trình duyệt từng truy cập (ước tính)</div><div class="v" id="visitor-count">—</div></div>
+    <div class="card"><div class="k">Trình duyệt đang trực tuyến (ước tính)</div><div class="v" id="online-count">—</div></div>
+    <div class="card"><div class="k">Thời gian luyện tập của bạn</div><div class="v" id="home-practice-time">Chưa đăng nhập</div><div class="hint" id="home-account-name">Thời gian chỉ hiển thị với tài khoản của bạn.</div><button class="btn ghost" id="go-account" style="margin-top:10px">Đăng nhập / đăng ký</button></div>
+  </div>
+  <p class="hint" id="activity-status" aria-live="polite">Số liệu ước tính sẽ hiện khi kết nối được máy chủ.</p>
   <p class="hint" style="margin-top:14px">Mức N4 hay N3 của từng mẫu ngữ pháp và từ vựng chỉ mang tính tham khảo, hãy đối chiếu với giáo trình của bạn.</p>
+</section>
+
+<section id="account" hidden>
+  <div class="card">
+    <h2 style="margin-top:0">Tài khoản và thời gian luyện tập</h2>
+    <p class="hint">Thời gian chỉ được cộng khi bạn đăng nhập và trang đang hiển thị. Tiến độ bài học hiện có vẫn được lưu riêng trên thiết bị này.</p>
+    <p class="hint">Không cần email. Mật khẩu không thể khôi phục nếu bạn quên; hãy dùng mật khẩu riêng, không dùng lại mật khẩu của dịch vụ khác. Bộ đếm truy cập dùng mã ngẫu nhiên trên trình duyệt; địa chỉ IP không được lưu trực tiếp.</p>
+    <p id="account-status" class="hint" aria-live="polite">Đăng nhập hoặc tạo tài khoản để xem thời gian luyện tập riêng.</p>
+    <div id="account-forms" class="grid account-forms">
+      <form id="login-form" class="card">
+        <h2 style="margin-top:0">Đăng nhập</h2>
+        <label>Tên đăng nhập
+          <input name="username" autocomplete="username" minlength="3" maxlength="24" required>
+        </label>
+        <label>Mật khẩu
+          <input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+        </label>
+        <button class="btn" type="submit">Đăng nhập</button>
+      </form>
+      <form id="register-form" class="card">
+        <h2 style="margin-top:0">Tạo tài khoản</h2>
+        <label>Tên đăng nhập (3–24 ký tự: chữ, số, dấu . _ -)
+          <input name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_][A-Za-z0-9_.-]{2,23}" required>
+        </label>
+        <label>Mật khẩu (ít nhất 12 ký tự)
+          <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+        </label>
+        <label>Nhập lại mật khẩu
+          <input name="passwordConfirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+        </label>
+        <button class="btn" type="submit">Tạo tài khoản</button>
+      </form>
+    </div>
+    <div id="account-session" class="card" hidden>
+      <div class="k">Đang đăng nhập với tên</div>
+      <div class="v" id="account-name"></div>
+      <p class="hint" id="account-time"></p>
+      <button class="btn ghost" id="logout" type="button">Đăng xuất</button>
+    </div>
+  </div>
 </section>
 
 <section id="gram" hidden>
@@ -1044,13 +1098,180 @@ function done(expired){
 window.jshow=()=>{run=null;menu()};
 })();
 
+const ACCOUNT_ENDPOINT='https://corlisqhwkynsmzrkekp.supabase.co/functions/v1/account';
+const ACCOUNT_PUBLIC_KEY='sb_publishable_EbyvtZlqYgGk7u5tY-JrVQ_6cpAr4K9';
+const ACCOUNT_TOKEN_KEY='jlpt_account_token';
+let accountToken=null;
+let currentAccount=null;
+let heartbeatRunning=false;
+let heartbeatPending=false;
+try{accountToken=sessionStorage.getItem(ACCOUNT_TOKEN_KEY)}catch(error){console.error('Could not restore the account session.',error)}
+const accountBackendReady=()=>ACCOUNT_PUBLIC_KEY.length>20&&!ACCOUNT_PUBLIC_KEY.startsWith('__');
+function practiceDuration(seconds){
+  const total=Math.max(0,Math.floor(Number(seconds)||0));
+  const hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60);
+  return hours?`${hours} giờ ${minutes} phút`:`${minutes} phút`;
+}
+function setAccountStatus(message,type=''){
+  const status=$('account-status');
+  status.textContent=message;
+  status.className=`hint${type?` account-${type}`:''}`;
+}
+function renderAccount(){
+  const signedIn=Boolean(currentAccount);
+  $('account-forms').hidden=signedIn;
+  $('account-session').hidden=!signedIn;
+  $('account-name').textContent=signedIn?currentAccount.username:'';
+  $('account-time').textContent=signedIn?`Tổng thời gian luyện tập: ${practiceDuration(currentAccount.practice_seconds)}`:'';
+  $('home-practice-time').textContent=signedIn?practiceDuration(currentAccount.practice_seconds):'Chưa đăng nhập';
+  $('home-account-name').textContent=signedIn?`Đang đăng nhập: ${currentAccount.username}`:'Thời gian chỉ hiển thị với tài khoản của bạn.';
+  $('go-account').textContent=signedIn?'Quản lý tài khoản':'Đăng nhập / đăng ký';
+}
+function rememberAccountToken(token){
+  accountToken=token;
+  try{sessionStorage.setItem(ACCOUNT_TOKEN_KEY,token)}catch(error){console.error('Could not persist the account session for this tab.',error)}
+}
+function clearAccountToken(){
+  accountToken=null;
+  try{sessionStorage.removeItem(ACCOUNT_TOKEN_KEY)}catch(error){console.error('Could not clear the stored account session.',error)}
+}
+function newVisitorId(){
+  if(crypto.randomUUID)return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
+    const r=crypto.getRandomValues(new Uint8Array(1))[0]&15;
+    return(c==='x'?r:(r&3|8)).toString(16)
+  });
+}
+function getVisitorId(){
+  try{
+    const stored=localStorage.getItem('jlpt_visitor_id');
+    if(stored&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored))return stored;
+    const id=newVisitorId();
+    localStorage.setItem('jlpt_visitor_id',id);
+    return id
+  }catch(error){
+    console.error('Could not save an anonymous visitor identifier.',error);
+    $('activity-status').textContent='Trình duyệt không cho phép lưu mã thống kê ẩn danh; bộ đếm hiện không khả dụng.';
+    return null
+  }
+}
+async function accountRequest(action,payload={}){
+  if(!accountBackendReady())throw new Error('Dịch vụ tài khoản chưa được cấu hình.');
+  const headers={'apikey':ACCOUNT_PUBLIC_KEY,'Authorization':`Bearer ${accountToken||ACCOUNT_PUBLIC_KEY}`,'Content-Type':'application/json'};
+  let response;
+  try{
+    response=await fetch(ACCOUNT_ENDPOINT,{method:'POST',headers,body:JSON.stringify({action,...payload})})
+  }catch(error){
+    console.error('Could not reach the account service.',error);
+    throw new Error('Không thể kết nối máy chủ. Hãy kiểm tra mạng rồi thử lại.')
+  }
+  let result;
+  try{result=await response.json()}catch(error){
+    console.error('Account service returned invalid JSON.',error);
+    throw new Error('Máy chủ trả về dữ liệu không hợp lệ.')
+  }
+  if(!response.ok)throw new Error(result.error||'Yêu cầu không thành công.');
+  return result
+}
+function renderActivity(data){
+  $('visitor-count').textContent=Number(data.total_visitors||0).toLocaleString('vi-VN');
+  $('online-count').textContent=Number(data.online_visitors||0).toLocaleString('vi-VN');
+  if(data.account){
+    currentAccount=data.account;
+  }else if(accountToken){
+    clearAccountToken();
+    currentAccount=null;
+    setAccountStatus('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.','error')
+  }
+  renderAccount()
+}
+async function sendHeartbeat(){
+  if(!accountBackendReady()){
+    $('activity-status').textContent='Máy chủ tài khoản chưa được cấu hình.';
+    return
+  }
+  if(heartbeatRunning){heartbeatPending=true;return}
+  const visitorId=getVisitorId();
+  if(!visitorId)return;
+  heartbeatRunning=true;
+  try{
+    const result=await accountRequest('heartbeat',{visitor_id:visitorId,active:document.visibilityState==='visible'});
+    renderActivity(result);
+    $('activity-status').textContent='Bộ đếm là ước tính theo trình duyệt/thiết bị; một người có thể được tính nhiều lần.'
+  }catch(error){
+    console.error('Could not update JLPT activity statistics.',error);
+    $('activity-status').textContent=error.message
+  }finally{
+    heartbeatRunning=false;
+    if(heartbeatPending){heartbeatPending=false;void sendHeartbeat()}
+  }
+}
+async function submitAccountForm(event,action){
+  event.preventDefault();
+  const form=event.currentTarget;
+  const username=form.elements.namedItem('username').value;
+  const password=form.elements.namedItem('password').value;
+  if(action==='register'&&password.length<12){
+    setAccountStatus('Mật khẩu cần có ít nhất 12 ký tự.','error');
+    return
+  }
+  if(action==='register'&&password!==form.elements.namedItem('passwordConfirm').value){
+    setAccountStatus('Hai mật khẩu không khớp.','error');
+    return
+  }
+  const button=form.querySelector('button[type="submit"]');
+  button.disabled=true;
+  setAccountStatus(action==='register'?'Đang tạo tài khoản…':'Đang đăng nhập…');
+  try{
+    const result=await accountRequest(action,{username,password});
+    rememberAccountToken(result.account.token);
+    currentAccount={username:result.account.username,practice_seconds:result.account.practice_seconds};
+    form.reset();
+    renderAccount();
+    setAccountStatus(action==='register'?'Tạo tài khoản thành công.':'Đăng nhập thành công.','ok');
+    await sendHeartbeat()
+  }catch(error){
+    console.error(`Account ${action} failed.`,error);
+    setAccountStatus(error.message,'error')
+  }finally{button.disabled=false}
+}
+function initAccount(){
+  renderAccount();
+  $('go-account').onclick=()=>show('account');
+  $('login-form').addEventListener('submit',event=>submitAccountForm(event,'login'));
+  $('register-form').addEventListener('submit',event=>submitAccountForm(event,'register'));
+  $('logout').onclick=async()=>{
+    $('logout').disabled=true;
+    try{
+      await accountRequest('logout');
+      clearAccountToken();
+      currentAccount=null;
+      renderAccount();
+      setAccountStatus('Bạn đã đăng xuất.','ok');
+      await sendHeartbeat()
+    }catch(error){
+      console.error('Could not end the account session.',error);
+      setAccountStatus(error.message,'error')
+    }finally{$('logout').disabled=false}
+  };
+  if(!accountBackendReady()){
+    $('activity-status').textContent='Máy chủ tài khoản chưa được cấu hình.';
+    setAccountStatus('Dịch vụ tài khoản đang được thiết lập.','error');
+    return
+  }
+  void sendHeartbeat();
+  setInterval(()=>void sendHeartbeat(),45_000);
+  document.addEventListener('visibilitychange',()=>void sendHeartbeat())
+}
+
 function show(v){
-  ['home','gram','part','trans','vocab','kanji','jlpt'].forEach(x=>$(x).hidden=x!==v);
+  ['home','gram','part','trans','vocab','kanji','jlpt','account'].forEach(x=>$(x).hidden=x!==v);
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   if(v=='home')home();if(v=='gram')gram();if(v=='part')pnext();if(v=='trans')D.trans.start();if(v=='vocab')D.vocab.start();if(v=='kanji')window.kshow();if(v=='jlpt')window.jshow();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('go').onclick=()=>show('vocab');
+initAccount();
 home();
 </script>
 </body>
