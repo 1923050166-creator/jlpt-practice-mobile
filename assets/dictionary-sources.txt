@@ -1,0 +1,10 @@
+Japanese-Vietnamese dictionary data
+
+Source: Bunchaway, tu-dien-nhat-viet, final.csv
+https://github.com/bunchaway/tu-dien-nhat-viet/blob/main/final.csv
+License stated by the source: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The source CSV is split at a record boundary into two consecutive parts for
+hosting. Joining part 1 and part 2 reproduces the source file byte-for-byte.
+Attribution and license details are also linked beside the search field.
