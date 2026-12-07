@@ -95,14 +95,34 @@ nav{flex-wrap:wrap}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 90% 6%,rgba(212,64,42,.16),transparent 24%),radial-gradient(70% 55% at 0% 100%,rgba(36,64,122,.18),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20'%3E%3Cg fill='none' stroke='%238a9ad0' stroke-opacity='.22'%3E%3Ccircle cx='20' cy='20' r='18'/%3E%3Ccircle cx='20' cy='20' r='12'/%3E%3Ccircle cx='20' cy='20' r='6'/%3E%3Ccircle cx='0' cy='10' r='18'/%3E%3Ccircle cx='0' cy='10' r='12'/%3E%3Ccircle cx='0' cy='10' r='6'/%3E%3Ccircle cx='40' cy='10' r='18'/%3E%3Ccircle cx='40' cy='10' r='12'/%3E%3Ccircle cx='40' cy='10' r='6'/%3E%3C/g%3E%3C/svg%3E");background-size:auto,auto,40px 20px}
 body::after{content:"学";position:fixed;left:-2rem;bottom:-5rem;font:700 24rem/1 "Noto Serif JP",serif;color:var(--ai);opacity:.05;z-index:-1;pointer-events:none}
 .card{box-shadow:0 1px 2px rgba(20,30,70,.05),0 10px 28px -14px rgba(20,30,70,.25)}
-.wrap{max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) 208px;column-gap:22px;align-items:start}
+:root{--scene-sky-top:#cce6ff;--scene-sky-bottom:#fff0e8;--scene-sun:#ffd983;--scene-sun-halo:#ffe6a5;--scene-cloud:#fffdf9;--scene-cloud-shadow:#d9e3ed;--scene-distant:#aabbd0;--scene-fuji:#728ba7;--scene-fuji-shadow:#506c89;--scene-snow:#fffaf6;--scene-hill:#9dbda9;--scene-hill-front:#779b8b;--scene-tree:#66595c;--scene-blossom:#ee9db8;--scene-bird:#394d68;--scene-petal:#e988a9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--scene-sky-top:#172844;--scene-sky-bottom:#39334d;--scene-sun:#ffd889;--scene-sun-halo:#f2bb79;--scene-cloud:#c7d5e8;--scene-cloud-shadow:#8294b0;--scene-distant:#4c5c78;--scene-fuji:#4c6280;--scene-fuji-shadow:#334966;--scene-snow:#e7e8ef;--scene-hill:#405d60;--scene-hill-front:#314d52;--scene-tree:#342f43;--scene-blossom:#cb7897;--scene-bird:#d5def0;--scene-petal:#ed9eb8}}
+:root[data-theme="dark"]{--scene-sky-top:#172844;--scene-sky-bottom:#39334d;--scene-sun:#ffd889;--scene-sun-halo:#f2bb79;--scene-cloud:#c7d5e8;--scene-cloud-shadow:#8294b0;--scene-distant:#4c5c78;--scene-fuji:#4c6280;--scene-fuji-shadow:#334966;--scene-snow:#e7e8ef;--scene-hill:#405d60;--scene-hill-front:#314d52;--scene-tree:#342f43;--scene-blossom:#cb7897;--scene-bird:#d5def0;--scene-petal:#ed9eb8}
+body::before,body::after{content:none}
+.scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.scene__art{display:block;width:100%;height:100%}
+.scene__sun{transform-box:fill-box;transform-origin:center;animation:sun-breathe 8s ease-in-out infinite}
+.scene__cloud{animation:cloud-drift 48s ease-in-out infinite alternate}
+.scene__cloud--slow{animation-duration:72s;animation-direction:alternate-reverse}
+.scene__bird{animation:bird-glide 16s ease-in-out infinite alternate}
+.scene__bird--mid{animation-delay:-5s}
+.scene__bird--far{animation-delay:-10s}
+.scene__petals{position:absolute;inset:0;overflow:hidden}
+.scene__petal{position:absolute;top:-3vh;left:var(--x);width:10px;height:7px;border-radius:100% 0 100% 0;background:var(--scene-petal);opacity:.8;box-shadow:0 1px 5px rgba(124,67,91,.18);animation:petal-fall var(--fall) linear var(--delay) infinite}
+@keyframes cloud-drift{from{translate:-18px 0}to{translate:32px -8px}}
+@keyframes bird-glide{from{translate:-2vw 0}to{translate:8vw -1vh}}
+@keyframes sun-breathe{0%,100%{scale:1;opacity:.94}50%{scale:1.04;opacity:1}}
+@keyframes petal-fall{0%{transform:translate3d(0,-5vh,0) rotate(0deg)}50%{transform:translate3d(var(--drift),52vh,0) rotate(260deg)}100%{transform:translate3d(0,110vh,0) rotate(540deg)}}
+.card{background:color-mix(in srgb,var(--card) 91%,transparent);backdrop-filter:blur(7px)}
+.wrap{position:relative;z-index:1;max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) 208px;column-gap:22px;align-items:start}
 .wrap>header,.wrap>section{grid-column:1}
 .wrap>nav{grid-column:2;grid-row:1/span 2;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);flex-direction:column;flex-wrap:nowrap;margin:0;padding:8px;gap:4px;border-radius:16px;box-shadow:0 10px 28px -14px rgba(20,30,70,.3)}
 .wrap>nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;font-size:.95rem}
 .wrap>nav button[aria-selected="true"]{color:var(--on)}
 nav i{font:700 .95rem "Noto Serif JP",serif;font-style:normal;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--ai);flex:none}
 nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
-@media (max-width:760px){.wrap{display:block}.wrap>nav{position:static;flex-direction:row;overflow-x:auto;margin-bottom:14px}.wrap>nav button{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 10px}body::after{font-size:14rem}}
+@media (max-width:760px){.wrap{display:block}.wrap>nav{position:static;flex-direction:row;overflow-x:auto;margin-bottom:14px}.wrap>nav button{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 10px}}
+@media (prefers-reduced-motion:reduce){.scene__sun,.scene__cloud,.scene__bird,.scene__petal{animation:none!important}.scene__petals{display:none}}
 
 #jlpt .fc{max-width:640px}
 #jlpt .jp{font:500 1.6rem/1.6 "Noto Sans JP",sans-serif}
@@ -136,6 +156,57 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
 </style>
 </head>
 <body>
+<div class="scene" aria-hidden="true">
+  <svg class="scene__art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <defs>
+      <linearGradient id="scene-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--scene-sky-top)"/><stop offset="1" stop-color="var(--scene-sky-bottom)"/></linearGradient>
+      <radialGradient id="scene-sun-glow"><stop offset="0" stop-color="var(--scene-sun-halo)" stop-opacity=".85"/><stop offset="1" stop-color="var(--scene-sun-halo)" stop-opacity="0"/></radialGradient>
+      <linearGradient id="scene-fuji" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--scene-fuji)"/><stop offset="1" stop-color="var(--scene-fuji-shadow)"/></linearGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#scene-sky)"/>
+    <circle cx="950" cy="175" r="145" fill="url(#scene-sun-glow)"/>
+    <circle class="scene__sun" cx="950" cy="175" r="62" fill="var(--scene-sun)"/>
+    <g class="scene__cloud" transform="translate(520 175)" fill="var(--scene-cloud)">
+      <ellipse cx="0" cy="24" rx="76" ry="25"/><circle cx="-34" cy="7" r="31"/><circle cx="4" cy="-2" r="43"/><circle cx="45" cy="12" r="29"/>
+      <path d="M-75 24h150v12H-75z" fill="var(--scene-cloud-shadow)" opacity=".38"/>
+    </g>
+    <g class="scene__cloud scene__cloud--slow" transform="translate(1040 275) scale(.8)" fill="var(--scene-cloud)">
+      <ellipse cx="0" cy="24" rx="76" ry="25"/><circle cx="-34" cy="7" r="31"/><circle cx="4" cy="-2" r="43"/><circle cx="45" cy="12" r="29"/>
+      <path d="M-75 24h150v12H-75z" fill="var(--scene-cloud-shadow)" opacity=".38"/>
+    </g>
+    <g fill="var(--scene-bird)" stroke="var(--scene-bird)" stroke-width="5" stroke-linecap="round" fill="none">
+      <g class="scene__bird" transform="translate(635 290) scale(.7)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
+      <g class="scene__bird scene__bird--mid" transform="translate(770 250) scale(.95)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
+      <g class="scene__bird scene__bird--far" transform="translate(855 325) scale(.55)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
+    </g>
+    <path d="M0 674q160-125 320-12 140-123 290-12 126-102 240 11 145-118 285-5 143-112 265 13 106-77 200-4v235H0z" fill="var(--scene-distant)" opacity=".82"/>
+    <path d="M405 680 800 248l395 432z" fill="url(#scene-fuji)"/>
+    <path d="m800 248-70 92 44-18 28 39 29-40 41 21z" fill="var(--scene-snow)"/>
+    <path d="m770 322 32 39 29-40-18 83-45-20z" fill="var(--scene-fuji-shadow)" opacity=".4"/>
+    <path d="M0 745q210-132 412-41 190-94 376-13 202-96 397-3 222-99 415 23v189H0z" fill="var(--scene-hill)"/>
+    <path d="M0 820q238-105 440-19 201-87 390-10 225-89 416-10 189-80 354-4v123H0z" fill="var(--scene-hill-front)" opacity=".92"/>
+    <g fill="none" stroke="var(--scene-tree)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-35 920q205-161 414-271 153-81 300-172" stroke-width="17"/>
+      <path d="m212 774 4-119q-1-52-43-91m177 36 42-113q17-42 61-61m-158 203 103-24q46-14 68-60m93-77 8-102q3-42 42-73" stroke-width="10"/>
+      <path d="M1635 920q-205-161-414-271-153-81-300-172" stroke-width="17"/>
+      <path d="m1388 774-4-119q1-52 43-91m-177 36-42-113q-17-42-61-61m158 203-103-24q-46-14-68-60m-93-77-8-102q-3-42-42-73" stroke-width="10"/>
+    </g>
+    <g fill="var(--scene-blossom)" opacity=".94">
+      <circle cx="160" cy="690" r="13"/><circle cx="187" cy="650" r="11"/><circle cx="222" cy="670" r="14"/><circle cx="263" cy="621" r="13"/><circle cx="296" cy="637" r="10"/><circle cx="344" cy="583" r="13"/><circle cx="383" cy="570" r="11"/><circle cx="430" cy="541" r="14"/><circle cx="474" cy="514" r="12"/><circle cx="520" cy="492" r="13"/><circle cx="559" cy="462" r="11"/><circle cx="605" cy="439" r="13"/><circle cx="647" cy="418" r="10"/>
+      <circle cx="1440" cy="690" r="13"/><circle cx="1413" cy="650" r="11"/><circle cx="1378" cy="670" r="14"/><circle cx="1337" cy="621" r="13"/><circle cx="1304" cy="637" r="10"/><circle cx="1256" cy="583" r="13"/><circle cx="1217" cy="570" r="11"/><circle cx="1170" cy="541" r="14"/><circle cx="1126" cy="514" r="12"/><circle cx="1080" cy="492" r="13"/><circle cx="1041" cy="462" r="11"/><circle cx="995" cy="439" r="13"/><circle cx="953" cy="418" r="10"/>
+    </g>
+  </svg>
+  <div class="scene__petals">
+    <span class="scene__petal" style="--x:7%;--fall:13s;--delay:-7s;--drift:46px"></span>
+    <span class="scene__petal" style="--x:18%;--fall:16s;--delay:-12s;--drift:-34px"></span>
+    <span class="scene__petal" style="--x:29%;--fall:12s;--delay:-3s;--drift:58px"></span>
+    <span class="scene__petal" style="--x:41%;--fall:17s;--delay:-14s;--drift:-42px"></span>
+    <span class="scene__petal" style="--x:54%;--fall:14s;--delay:-8s;--drift:38px"></span>
+    <span class="scene__petal" style="--x:66%;--fall:18s;--delay:-5s;--drift:-55px"></span>
+    <span class="scene__petal" style="--x:78%;--fall:13s;--delay:-11s;--drift:44px"></span>
+    <span class="scene__petal" style="--x:91%;--fall:16s;--delay:-2s;--drift:-36px"></span>
+  </div>
+</div>
 <div class="wrap">
 <header>
   <div class="hanko" aria-hidden="true">学</div>
