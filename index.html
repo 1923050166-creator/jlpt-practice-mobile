@@ -213,7 +213,7 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
   </div>
   <div class="study-meta" id="vocab-quick-status" aria-live="polite"></div>
   <div id="vocab-quick-results"></div>
-  <div id="vocab-quick-attribution" class="study-meta">Từ điển Nhật–Việt Bunchaway · CC BY-SA 4.0 · <a href="https://github.com/bunchaway/tu-dien-nhat-viet/blob/main/final.csv" target="_blank" rel="noopener noreferrer">Dữ liệu</a> · <a href="https://github.com/bunchaway/tu-dien-nhat-viet/blob/main/README.md" target="_blank" rel="noopener noreferrer">Ghi công và giấy phép</a></div>
+  <div id="vocab-quick-attribution" class="study-meta">Nghĩa Việt: Bunchaway · CC BY-SA 4.0 · Cách đọc, từ thông dụng và từ loại: JMdict — EDRDG · CC BY-SA 4.0 · <a href="https://github.com/bunchaway/tu-dien-nhat-viet/blob/main/final.csv" target="_blank" rel="noopener noreferrer">Dữ liệu Việt</a> · <a href="https://www.edrdg.org/jmdict/j_jmdict.html" target="_blank" rel="noopener noreferrer">JMdict và giấy phép</a></div>
 </section>
 
 <section id="home" hidden>
@@ -1202,8 +1202,9 @@ function renderQuickVocabSearch(){
         const entries=message.matches.slice(0,15);
         entries.forEach(item=>{
           const button=document.createElement('button'),word=document.createElement('span'),details=document.createElement('small');
-          button.type='button';button.dataset.dictionaryResult='true';word.className='quick-jp';word.textContent=item.jp;
-          details.textContent=item.vi;
+          button.type='button';button.dataset.dictionaryResult='true';word.className='quick-jp';
+          word.textContent=item.jp+(item.reading&&normalizeDictionarySearch(item.reading)!==normalizeDictionarySearch(item.jp)?'（'+item.reading+'）':'');
+          details.textContent=[...(item.partOfSpeech||[]),item.common?'Thông dụng':'',item.vi].filter(Boolean).join(' · ');
           button.append(word,details);results.append(button)
         });
         const count=studyMatches.length+message.count;
