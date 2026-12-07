@@ -104,6 +104,7 @@ body::before,body::after{content:none}
 .scene__sun{transform-box:fill-box;transform-origin:center;animation:sun-breathe 8s ease-in-out infinite}
 .scene__cloud{animation:cloud-drift 48s ease-in-out infinite alternate}
 .scene__cloud--slow{animation-duration:72s;animation-direction:alternate-reverse}
+.scene__cloud--mobile{display:none}
 .scene__bird{animation:bird-glide 16s ease-in-out infinite alternate}
 .scene__bird--mid{animation-delay:-5s}
 .scene__bird--far{animation-delay:-10s}
@@ -113,15 +114,15 @@ body::before,body::after{content:none}
 @keyframes bird-glide{from{translate:-2vw 0}to{translate:8vw -1vh}}
 @keyframes sun-breathe{0%,100%{scale:1;opacity:.94}50%{scale:1.04;opacity:1}}
 @keyframes petal-fall{0%{transform:translate3d(0,-5vh,0) rotate(0deg)}50%{transform:translate3d(var(--drift),52vh,0) rotate(260deg)}100%{transform:translate3d(0,110vh,0) rotate(540deg)}}
-.card{background:color-mix(in srgb,var(--card) 91%,transparent);backdrop-filter:blur(7px)}
+.card{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(8px)}
 .wrap{position:relative;z-index:1;max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) 208px;column-gap:22px;align-items:start}
 .wrap>header,.wrap>section{grid-column:1}
-.wrap>nav{grid-column:2;grid-row:1/span 2;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);flex-direction:column;flex-wrap:nowrap;margin:0;padding:8px;gap:4px;border-radius:16px;box-shadow:0 10px 28px -14px rgba(20,30,70,.3)}
+.wrap>nav{grid-column:2;grid-row:1/span 2;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);flex-direction:column;flex-wrap:nowrap;margin:0;padding:8px;gap:4px;border-radius:16px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(8px);box-shadow:0 10px 28px -14px rgba(20,30,70,.3)}
 .wrap>nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;font-size:.95rem}
 .wrap>nav button[aria-selected="true"]{color:var(--on)}
 nav i{font:700 .95rem "Noto Serif JP",serif;font-style:normal;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--ai);flex:none}
 nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
-@media (max-width:760px){.wrap{display:block}.wrap>nav{position:static;flex-direction:row;overflow-x:auto;margin-bottom:14px}.wrap>nav button{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 10px}}
+@media (max-width:760px){.wrap{display:block}.wrap>nav{position:static;flex-direction:row;overflow-x:auto;margin-bottom:14px}.wrap>nav button{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 10px}.scene__cloud--mobile{display:block}}
 @media (prefers-reduced-motion:reduce){.scene__sun,.scene__cloud,.scene__bird,.scene__petal{animation:none!important}.scene__petals{display:none}}
 
 #jlpt .fc{max-width:640px}
@@ -174,10 +175,16 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
       <ellipse cx="0" cy="24" rx="76" ry="25"/><circle cx="-34" cy="7" r="31"/><circle cx="4" cy="-2" r="43"/><circle cx="45" cy="12" r="29"/>
       <path d="M-75 24h150v12H-75z" fill="var(--scene-cloud-shadow)" opacity=".38"/>
     </g>
+    <g class="scene__cloud scene__cloud--mobile" transform="translate(760 44) scale(.48)" fill="var(--scene-cloud)">
+      <ellipse cx="0" cy="24" rx="76" ry="25"/><circle cx="-34" cy="7" r="31"/><circle cx="4" cy="-2" r="43"/><circle cx="45" cy="12" r="29"/>
+    </g>
+    <g class="scene__cloud scene__cloud--mobile" transform="translate(940 92) scale(.43)" fill="var(--scene-cloud)">
+      <ellipse cx="0" cy="24" rx="76" ry="25"/><circle cx="-34" cy="7" r="31"/><circle cx="4" cy="-2" r="43"/><circle cx="45" cy="12" r="29"/>
+    </g>
     <g fill="var(--scene-bird)" stroke="var(--scene-bird)" stroke-width="5" stroke-linecap="round" fill="none">
-      <g class="scene__bird" transform="translate(635 290) scale(.7)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
-      <g class="scene__bird scene__bird--mid" transform="translate(770 250) scale(.95)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
-      <g class="scene__bird scene__bird--far" transform="translate(855 325) scale(.55)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
+      <g class="scene__bird" transform="translate(820 70) scale(.7)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
+      <g class="scene__bird scene__bird--mid" transform="translate(875 105) scale(.95)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
+      <g class="scene__bird scene__bird--far" transform="translate(945 75) scale(.55)"><path d="M0 12q14-18 28 0 14-18 28 0"/></g>
     </g>
     <path d="M0 674q160-125 320-12 140-123 290-12 126-102 240 11 145-118 285-5 143-112 265 13 106-77 200-4v235H0z" fill="var(--scene-distant)" opacity=".82"/>
     <path d="M405 680 800 248l395 432z" fill="url(#scene-fuji)"/>
