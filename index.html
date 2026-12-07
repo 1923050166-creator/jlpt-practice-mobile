@@ -166,6 +166,7 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
 #vocab-quick-results button:hover{border-color:var(--ai);background:var(--tint)}
 #vocab-quick-results .quick-jp{font:500 1.15rem "Noto Sans JP",sans-serif}
 #vocab-quick-results small{color:var(--mut);text-align:right}
+#vocab-quick-attribution{font-size:.76rem}
 @media (max-width:760px){#vocab-quick-search{margin-bottom:14px}}
 </style>
 </head>
@@ -212,6 +213,7 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
   </div>
   <div class="study-meta" id="vocab-quick-status" aria-live="polite"></div>
   <div id="vocab-quick-results"></div>
+  <div id="vocab-quick-attribution" class="study-meta">Từ điển Nhật–Việt Bunchaway · CC BY-SA 4.0 · <a href="https://github.com/bunchaway/tu-dien-nhat-viet/blob/main/final.csv" target="_blank" rel="noopener noreferrer">Dữ liệu</a> · <a href="https://github.com/bunchaway/tu-dien-nhat-viet/blob/main/README.md" target="_blank" rel="noopener noreferrer">Ghi công và giấy phép</a></div>
 </section>
 
 <section id="home" hidden>
@@ -1155,19 +1157,25 @@ function initAccount(){
   document.addEventListener('visibilitychange',()=>void sendHeartbeat())
 }
 
+let dictionaryWorker=null,quickSearchRequest=0,quickSearchTimer=0;
+const normalizeDictionarySearch=value=>value.normalize('NFKC').toLocaleLowerCase();
 function renderQuickVocabSearch(){
-  const query=$('vocab-quick-input').value.trim().toLocaleLowerCase(),results=$('vocab-quick-results');
+  const query=$('vocab-quick-input').value.trim(),results=$('vocab-quick-results'),status=$('vocab-quick-status');
+  const request=++quickSearchRequest;
   results.replaceChildren();
-  if(!query){$('vocab-quick-status').textContent='Tìm theo từ tiếng Nhật, cách đọc, Hán Việt hoặc nghĩa.';return}
-  const matches=V.filter(item=>[item.k,item.j,item.m].join(' ').toLocaleLowerCase().includes(query));
-  const shown=matches.slice(0,15);
-  $('vocab-quick-status').textContent=matches.length
-    ?'Tìm thấy '+matches.length+' từ'+(matches.length>shown.length?' · đang hiển thị '+shown.length+' kết quả đầu':'')+'.'
-    :'Không tìm thấy từ vựng phù hợp.';
-  shown.forEach(item=>{
+  if(quickSearchTimer)clearTimeout(quickSearchTimer);
+  if(!query){status.textContent='Tìm bằng tiếng Nhật hoặc tiếng Việt. Từ điển ngoại tuyến sẽ được lưu sau lần tải đầu tiên (~30 MB).';return}
+  const normalized=normalizeDictionarySearch(query),plain=normalized.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const studyMatches=V.filter(item=>[item.k,item.j,item.m].some(value=>{
+    const text=normalizeDictionarySearch(value||'');
+    return text.includes(normalized)||text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(plain)
+  }));
+  const studyIds=new Set(studyMatches.map(item=>item.j||item.k));
+  const shownStudy=studyMatches.slice(0,15);
+  shownStudy.forEach(item=>{
     const button=document.createElement('button'),word=document.createElement('span'),details=document.createElement('small');
     button.type='button';word.className='quick-jp';word.textContent=item.j||item.k;
-    details.textContent=[item.k,item.m].filter(Boolean).join(' · ');
+    details.textContent=[item.k,item.m,'Từ vựng học tập'].filter(Boolean).join(' · ');
     button.append(word,details);
     button.addEventListener('click',()=>{
       $('vocab-search').value=item.j||item.k;
@@ -1175,7 +1183,45 @@ function renderQuickVocabSearch(){
       show('vocab')
     });
     results.append(button)
-  })
+  });
+  status.textContent='Đang tìm trong từ điển Nhật–Việt…';
+  if(!dictionaryWorker){
+    try{
+      dictionaryWorker=new Worker(new URL('assets/dictionary-search-worker.js',document.baseURI));
+      dictionaryWorker.onmessage=event=>{
+        const message=event.data;
+        if(message.type==='ready'){
+          status.textContent=message.offlineSaved
+            ?'Đã nạp '+message.count.toLocaleString('vi-VN')+' mục'+(message.cached?' từ dữ liệu offline.':' và đã lưu để tra offline.')
+            :'Đã nạp '+message.count.toLocaleString('vi-VN')+' mục; không thể lưu dữ liệu offline trên thiết bị này.';
+          return
+        }
+        if(message.type==='status'){status.textContent=message.message;return}
+        if(message.type==='error'){if(message.request!==quickSearchRequest)return;status.textContent='Không tải được từ điển: '+message.message;console.error('Japanese-Vietnamese dictionary failed to load.',message.message);return}
+        if(message.type!=='results'||message.request!==quickSearchRequest)return;
+        const entries=message.matches.slice(0,15);
+        entries.forEach(item=>{
+          const button=document.createElement('button'),word=document.createElement('span'),details=document.createElement('small');
+          button.type='button';button.dataset.dictionaryResult='true';word.className='quick-jp';word.textContent=item.jp;
+          details.textContent=item.vi;
+          button.append(word,details);results.append(button)
+        });
+        const count=studyMatches.length+message.count;
+        status.textContent=count
+          ?'Tìm thấy '+count.toLocaleString('vi-VN')+' mục'+(count>shownStudy.length+entries.length?' · đang hiển thị '+(shownStudy.length+entries.length)+' kết quả đầu':'')+'.'
+          :'Không tìm thấy từ vựng phù hợp.'
+      };
+      dictionaryWorker.onerror=event=>{
+        status.textContent='Không thể khởi chạy bộ tìm kiếm từ điển.';
+        console.error('Japanese-Vietnamese dictionary worker failed.',event.message)
+      }
+    }catch(error){
+      status.textContent='Trình duyệt không hỗ trợ tìm kiếm từ điển ngoại tuyến.';
+      console.error('Could not start Japanese-Vietnamese dictionary worker.',error);
+      return
+    }
+  }
+  quickSearchTimer=setTimeout(()=>dictionaryWorker.postMessage({type:'search',query,request,exclude:Array.from(studyIds)}),180)
 }
 $('vocab-quick-input').addEventListener('input',renderQuickVocabSearch);
 $('vocab-quick-clear').addEventListener('click',()=>{
