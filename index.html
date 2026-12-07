@@ -143,17 +143,17 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
   
 </header>
 <nav role="tablist" aria-label="Chọn mục">
-    <button role="tab" data-v="home" aria-selected="true"><i>概</i>Tổng quan</button>
+    <button role="tab" data-v="home" aria-selected="false"><i>概</i>Tổng quan</button>
     <button role="tab" data-v="gram" aria-selected="false"><i>文</i>Ngữ pháp</button>
     <button role="tab" data-v="part" aria-selected="false"><i>助</i>Trợ từ</button>
     <button role="tab" data-v="trans" aria-selected="false"><i>訳</i>Dịch câu</button>
     <button role="tab" data-v="vocab" aria-selected="false"><i>語</i>Từ vựng</button>
     <button role="tab" data-v="kanji" aria-selected="false"><i>漢</i>Kanji</button>
     <button role="tab" data-v="jlpt" aria-selected="false"><i>試</i>Thi thử JLPT</button>
-    <button role="tab" data-v="account" aria-selected="false"><i>帳</i>Tài khoản</button>
+    <button role="tab" data-v="account" aria-selected="true"><i>帳</i>Tài khoản</button>
   </nav>
 
-<section id="home">
+<section id="home" hidden>
   <div class="grid">
     <div class="card"><div class="row"><svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="30" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="ring" cx="37" cy="37" r="30" fill="none" stroke="var(--red)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 189" transform="rotate(-90 37 37)"/></svg>
       <div><div class="k">Mục tiêu hôm nay</div><div class="v"><span id="today">0</span><small>/ <span id="goalN">20</span> lượt</small></div></div></div>
@@ -178,7 +178,7 @@ nav [aria-selected="true"] i{background:rgba(255,255,255,.25);color:var(--on)}
   <p class="hint" style="margin-top:14px">Mức N4 hay N3 của từng mẫu ngữ pháp và từ vựng chỉ mang tính tham khảo, hãy đối chiếu với giáo trình của bạn.</p>
 </section>
 
-<section id="account" hidden>
+<section id="account">
   <div class="card">
     <h2 style="margin-top:0">Tài khoản và thời gian luyện tập</h2>
     <p class="hint">Thời gian chỉ được cộng khi bạn đăng nhập và trang đang hiển thị. Tiến độ bài học hiện có vẫn được lưu riêng trên thiết bị này.</p>
@@ -1173,15 +1173,16 @@ async function accountRequest(action,payload={}){
   if(!response.ok)throw new Error(result.error||'Yêu cầu không thành công.');
   return result
 }
-function renderActivity(data){
+function renderActivity(data,requestToken){
   $('visitor-count').textContent=Number(data.total_visitors||0).toLocaleString('vi-VN');
   $('online-count').textContent=Number(data.online_visitors||0).toLocaleString('vi-VN');
-  if(data.account){
+  if(requestToken&&requestToken===accountToken&&data.account){
     currentAccount=data.account;
-  }else if(accountToken){
+  }else if(requestToken&&requestToken===accountToken){
     clearAccountToken();
     currentAccount=null;
-    setAccountStatus('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.','error')
+    setAccountStatus('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.','error');
+    show('account')
   }
   renderAccount()
 }
@@ -1194,13 +1195,15 @@ async function sendHeartbeat(){
   const visitorId=getVisitorId();
   if(!visitorId)return;
   heartbeatRunning=true;
+  const requestToken=accountToken;
   try{
     const result=await accountRequest('heartbeat',{visitor_id:visitorId,active:document.visibilityState==='visible'});
-    renderActivity(result);
+    renderActivity(result,requestToken);
     $('activity-status').textContent='Bộ đếm là ước tính theo trình duyệt/thiết bị; một người có thể được tính nhiều lần.'
   }catch(error){
     console.error('Could not update JLPT activity statistics.',error);
-    $('activity-status').textContent=error.message
+    $('activity-status').textContent=error.message;
+    if(accountToken)setAccountStatus('Không thể xác minh phiên đăng nhập: '+error.message,'error')
   }finally{
     heartbeatRunning=false;
     if(heartbeatPending){heartbeatPending=false;void sendHeartbeat()}
@@ -1229,6 +1232,7 @@ async function submitAccountForm(event,action){
     form.reset();
     renderAccount();
     setAccountStatus(action==='register'?'Tạo tài khoản thành công.':'Đăng nhập thành công.','ok');
+    show('home');
     await sendHeartbeat()
   }catch(error){
     console.error(`Account ${action} failed.`,error);
@@ -1240,12 +1244,16 @@ function initAccount(){
   $('go-account').onclick=()=>show('account');
   $('login-form').addEventListener('submit',event=>submitAccountForm(event,'login'));
   $('register-form').addEventListener('submit',event=>submitAccountForm(event,'register'));
+  const restoringSession=Boolean(accountToken);
+  setAccountStatus(restoringSession?'Đang xác minh phiên đăng nhập.':'Vui lòng đăng nhập hoặc tạo tài khoản để sử dụng các chức năng luyện tập.');
+  show('account');
   $('logout').onclick=async()=>{
     $('logout').disabled=true;
     try{
       await accountRequest('logout');
       clearAccountToken();
       currentAccount=null;
+      show('account');
       renderAccount();
       setAccountStatus('Bạn đã đăng xuất.','ok');
       await sendHeartbeat()
@@ -1259,12 +1267,21 @@ function initAccount(){
     setAccountStatus('Dịch vụ tài khoản đang được thiết lập.','error');
     return
   }
-  void sendHeartbeat();
+  void sendHeartbeat().then(()=>{
+    if(restoringSession&&currentAccount){
+      setAccountStatus('Đã khôi phục phiên đăng nhập.','ok');
+      show('home')
+    }
+  });
   setInterval(()=>void sendHeartbeat(),45_000);
   document.addEventListener('visibilitychange',()=>void sendHeartbeat())
 }
 
 function show(v){
+  if(v!=='account'&&!currentAccount){
+    setAccountStatus('Vui lòng đăng nhập hoặc tạo tài khoản để sử dụng các chức năng luyện tập.','error');
+    v='account'
+  }
   ['home','gram','part','trans','vocab','kanji','jlpt','account'].forEach(x=>$(x).hidden=x!==v);
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   if(v=='home')home();if(v=='gram')gram();if(v=='part')pnext();if(v=='trans')D.trans.start();if(v=='vocab')D.vocab.start();if(v=='kanji')window.kshow();if(v=='jlpt')window.jshow();
