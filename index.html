@@ -1187,7 +1187,7 @@ function renderQuickVocabSearch(){
   status.textContent='Đang tìm trong từ điển Nhật–Việt…';
   if(!dictionaryWorker){
     try{
-      dictionaryWorker=new Worker(new URL('assets/dictionary-search-worker.js',document.baseURI));
+      dictionaryWorker=new Worker(new URL('assets/dictionary-search-worker.js?v=3',document.baseURI));
       dictionaryWorker.onmessage=event=>{
         const message=event.data;
         if(message.type==='ready'){
